@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  # ── API ASP.NET Core ────────────────────────────────────────────────────────
+  todo:
+    build: .
+    container_name: todo
+    ports:
+      - "5000:8080"
+    environment:
+      - MongoDb__ConnectionString=mongodb://mongo:27017
+      - MongoDb__DatabaseName=TodoDb
+      - MongoDb__TodosCollectionName=Todos
+      - MongoDb__UsersCollectionName=Users
+      - Jwt__Key=CHANGE_THIS_SECRET_KEY_MIN_32_CHARS!!
+      - Jwt__Issuer=todo
+      - Jwt__Audience=todoUsers
+      - ASPNETCORE_ENVIRONMENT=Production
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── MongoDB ─────────────────────────────────────────────────────────────────
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
